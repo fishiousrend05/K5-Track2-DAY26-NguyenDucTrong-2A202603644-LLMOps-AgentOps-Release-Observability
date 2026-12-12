@@ -29,10 +29,10 @@
 |---|---|---|---|---|---|---|---|
 | 68.3% | 85.0% | **50.0%** | 70.0% | 100% | 0% | 1074 ms | $0.000064 |
 
-- **Field yếu nhất: `priority` (50%)**, tiếp theo là `escalate` (70%). Nguyên nhân: prompt v1 chỉ nói "priority là P1, P2 hoặc P3", không có luật khi nào là P1/P2/P3, và không có luật escalate. Hai trace minh họa (lọc version `v1-417e8368` trên Langfuse):
-  - Ticket `<id>`, trace `<...>`: gold `<...>`, output `<...>`.
-  - Ticket `<id>`, trace `<...>`: gold `<...>`, output `<...>`.
-  - (Chọn các item có `correct.priority = false` trong report v1.)
+- **Field yếu nhất: `priority` (50%)**, tiếp theo là `escalate` (70%). Nguyên nhân: prompt v1 chỉ nói "priority là P1, P2 hoặc P3", không có luật khi nào là P1/P2/P3, và không có luật escalate. Hai trace minh họa (lọc version `v1-417e8368` trên Langfuse, ảnh `submission/evidence/cp2-filter-version.png`; ảnh trace `cp2-trace-T021.png`, `cp2-trace-T019.png`):
+  - **T021** ("hộp bị móp, sản phẩm vỡ, giá trị 11.500.000 đồng"), trace `c65d636292474d29a27021488b4d0bd2`: gold `hang_hong / P1 / escalate=true`, output `priority: P3`. Sự cố nghiêm trọng nhất bị xếp mức thấp nhất, vì prompt v1 không có luật "hàng vỡ là P1".
+  - **T019** ("màn hình bị ướt và hỏng mạch, cần xử lý gấp"), trace `2a87cbb1b86835b6fa1945795cb01d99`: gold `hang_hong / P1 / escalate=true`, output `P2 / escalate=false`. Sai cả priority lẫn escalate, vì v1 không có luật escalate.
+  - Tổng cộng 10/20 ticket sai priority, sai theo cả hai chiều: P1 bị hạ xuống (T003, T007, T019, T021), P3 bị nâng lên (T050, T051 thành **P1**, T055). Như vậy model đang gần như đoán ngẫu nhiên vì thiếu tiêu chí.
 - **Sửa `v1.yaml` sau khi đăng ký:** đổi `temperature: 0.2 → 0.3` rồi chạy `eval --label production`, CLI dừng với exit 1:
   `File release/bundles/v1.yaml đã bị sửa sau khi đăng ký: digest sha256:f749318531a3be89 khác sha256:417e8368e80dc27a trong registry. Version là bất biến — hoàn tác thay đổi và tạo bundle mới.`
   Đã hoàn tác. Như vậy là đúng: nếu sửa tại chỗ thì "v1" không còn là thứ đã được eval/duyệt, rollback về v1 sẽ khôi phục một cấu hình chưa từng được kiểm, và trace cũ gắn nhãn v1 trở nên sai. Version bất biến; chỉ nhãn `production` được dời.
@@ -73,9 +73,11 @@
 | cost / item | $0.000064 | $0.000085 (×1.328) |
 
 - **Đánh đổi:** prompt dài hơn nên token input tăng. Cost tăng ×1.33 (policy cho tối đa ×2.0, còn dư địa ~0.67) và p95 tăng ×1.05 (tối đa ×1.3). Đổi lấy +20 điểm score. Không chọn `logix-pro`: theo bảng giá mock, input đắt gấp ~17 lần, chắc chắn vượt `cost_ratio_max`.
-- **Release `paused`** (`--judge-timeout 0.3`): release `<rel-...>`, gate INCONCLUSIVE vì `judge_coverage=0.6 < 0.9`, production giữ v1. **Release `promoted`**: release `<rel-...>`, gate PASS (5/5 check OK), production → v2 `sha256:eef49355ad102286`. Evidence: `submission/reports/<rel-...>-{baseline,candidate,gate}.json`.
+- **Release `paused`** (`--judge-timeout 0.3`): release `rel-32bf734aad`, gate INCONCLUSIVE vì judge chỉ chấm 12/20 ticket (`judge_coverage=0.6 < 0.9`) ở cả baseline lẫn candidate, production giữ v1. Đáng chú ý: trên 12 ticket đã chấm, candidate có score 88.9% so với 69.4% của baseline, "trông như" tốt hơn hẳn, nhưng gate vẫn không cho qua vì 8 ticket chưa chấm có thể chứa đúng các ca lỗi. **Release `promoted`**: release `rel-51f1cc9055`, gate PASS (5/5 check OK), production → v2 `sha256:eef49355ad102286`. Evidence: `submission/reports/rel-51f1cc9055-{baseline,candidate,gate}.json`; audit có 2 dòng `paused` → `promoted`.
 - Link PR có check `eval-gate` xanh: `<...>` — ảnh `submission/evidence/cp4-pr-green.png`
-- **So trace v1 và v2 trên cùng ticket:** ví dụ T019 ("màn hình bị ướt và hỏng mạch") hoặc ticket priority sai ở mục 3: trace v1 `<...>` vs trace v2 `<...>`.
+- **So trace v1 và v2 trên cùng ticket** (release `rel-51f1cc9055`):
+  - **T021** (hàng vỡ, gold P1): v1 (`v1-417e8368`) trace `0bc0a7acb96e02d2c0c220cc107be40d` trả **P3**; v2 (`cand-eef49355`) trace `2a0284781ff8ebc25aecaa6b732bc20f` trả **P1**, đúng cả 3 field (`field_accuracy` 0.67 → 1.00; token 246 → 389 do prompt dài hơn). Luật "P1: hàng bị hỏng/vỡ/ướt" có tác dụng. Ảnh: `submission/evidence/cp4-trace-compare-v1.png`, `cp4-trace-compare-v2.png`.
+  - Chưa sửa hết: T019 vẫn ra P2 ở v2 (trace `a56648a5be3909fcc13a9ff68c112f40`; escalate đã đúng), và T051 vẫn ra P1. Priority 80% vẫn là field yếu nhất của v2, là ứng viên cho v3 (thêm ví dụ P3 hoặc few-shot cho câu hỏi tài khoản).
 
 ## 6. CP5 — Báo cáo sự cố hotfix
 

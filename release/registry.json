@@ -18,6 +18,15 @@
       "commit_message": "v2: thêm luật priority P1/P2/P3 (hỏng/vỡ hoặc trễ >=5 ngày là P1), luật escalate (true khi P1) và 1 ví dụ JSON — sửa priority_acc 50% và escalate_acc 70% của v1",
       "created_at": "2026-12-12T09:01:54+00:00",
       "langfuse_version": 2
+    },
+    {
+      "version": 3,
+      "digest": "sha256:6531d40c2737f713",
+      "bundle_path": "release/bundles/v3-hotfix.yaml",
+      "model": "logix-mini",
+      "commit_message": "Câu trả lời tự nhiên, bớt máy móc cho đội CSKH",
+      "created_at": "2026-12-12T09:35:43+00:00",
+      "langfuse_version": 3
     }
   ],
   "labels": {
@@ -37,6 +46,20 @@
       "to": 2,
       "at": "2026-12-12T09:02:01+00:00",
       "reason": "promoted by gate (rel-51f1cc9055)"
+    },
+    {
+      "label": "production",
+      "from": 2,
+      "to": 3,
+      "at": "2026-12-12T09:35:50+00:00",
+      "reason": "override emergency-promotion-v1: Sales yeu cau len trong toi nay, chap nhan rui ro va theo doi production (INC-2603, rel-7fbd50a703)"
+    },
+    {
+      "label": "production",
+      "from": 3,
+      "to": 2,
+      "at": "2026-12-12T09:35:55+00:00",
+      "reason": "rollback: Regression score 88.3% -> 71.7% do temperature 1.0 trong hotfix (INC-2603)"
     }
   ]
 }

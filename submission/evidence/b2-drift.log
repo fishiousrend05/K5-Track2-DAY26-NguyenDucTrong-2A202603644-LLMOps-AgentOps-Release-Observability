@@ -1,0 +1,16 @@
+﻿> python src/run.py drift
+category      của bạn   cao điểm
+  giao_tre       35.0%    57.5%
+  hang_hong      25.0%     5.0%
+  sai_dia_chi    20.0%    17.5%
+  hoan_tien       5.0%    10.0%
+  khac           15.0%    10.0%
+PSI = 0.4919 -> drift
+exit=0
+
+> python src/run.py eval --label production --dataset peak
+v2.yaml [sha256:eef49355ad102286] dataset ds-6fb9420f53
+  n=20 (chấm 20, coverage 100.0%) | score 91.7% [cat 90.0%, pri 95.0%, esc 90.0%] | json_valid 95.0% | tool_err 0.0% | p95 1141 ms | cost/item $0.000085
+  report: C:\Users\Msi\K5-Track2-DAY26-NguyenDucTrong-2A202603644-LLMOps-AgentOps-Release-Observability\submission\reports\eval-v2-eef49355.json
+exit=0
+

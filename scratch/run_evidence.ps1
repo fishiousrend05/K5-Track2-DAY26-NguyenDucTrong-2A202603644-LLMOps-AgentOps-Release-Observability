@@ -1,7 +1,8 @@
 ﻿# Chạy các bước lab có trace, theo từng phase. Chạy từ thư mục gốc repo:
 #   powershell -ExecutionPolicy Bypass -File scratch\run_evidence.ps1 -Phase 1
 # Cần .env có LANGFUSE_* (và GOOGLE_API_KEY cho CP1). Giữa các phase có bước mở PR trên GitHub.
-param([Parameter(Mandatory = $true)][ValidateSet("cp1", "1", "2", "3", "4")][string]$Phase)
+param([Parameter(Mandatory = $true)][ValidateSet("cp1", "1", "2", "3", "4")][string]$Phase,
+      [ValidateSet("", "pr", "incident")][string]$Step = "")
 
 $ErrorActionPreference = "Stop"
 $env:PYTHONIOENCODING = "utf-8"
@@ -75,7 +76,7 @@ switch ($Phase) {
     "4" {
         # CP5 + bonus trên main (đã merge v2)
         if ((git branch --show-current) -ne "main") { throw "Phase 4 chạy trên main (sau khi merge cp4-v2 và git pull)" }
-        $step = Read-Host "Gõ 'pr' để tạo hotfix + nhánh PR, hoặc 'incident' sau khi đã chụp PR đỏ"
+        $step = if ($Step) { $Step } else { Read-Host "Gõ 'pr' để tạo hotfix + nhánh PR, hoặc 'incident' sau khi đã chụp PR đỏ" }
         if ($step -eq "pr") {
             Invoke-Lab "cp5-incident.log" @("make-fault") | Out-Null
             Invoke-Lab "cp5-incident.log" @("diff", "--a", "release/bundles/v2.yaml", "--b", "release/bundles/v3-hotfix.yaml") | Out-Null
@@ -104,7 +105,7 @@ switch ($Phase) {
             Invoke-Lab "cp5-incident.log" @("status") | Out-Null
             Invoke-Lab "b2-drift.log" @("drift") | Out-Null
             Invoke-Lab "b2-drift.log" @("eval", "--label", "production", "--dataset", "peak") | Out-Null
-            git add release submission
+            git add release submission report scratch
             git commit -m "CP5 + B2: blocked, override-promoted, rollback to v2; drift" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
             git push origin main
             Write-Host "`nLọc trace theo version cand-6531d40c, chụp >= 2 trace lỗi (T014, T050...). Điền trace id/release id vào báo cáo." -ForegroundColor Yellow
