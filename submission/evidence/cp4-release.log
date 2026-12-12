@@ -1,0 +1,37 @@
+﻿> python src/run.py release --candidate release/bundles/v2.yaml --judge-timeout 0.3
+baseline : n=20 (chấm 12, coverage 60.0%) | score 69.4% [cat 83.3%, pri 50.0%, esc 75.0%] | json_valid 100.0% | tool_err 0.0% | p95 1074 ms | cost/item $0.000064
+candidate: n=20 (chấm 12, coverage 60.0%) | score 88.9% [cat 91.7%, pri 83.3%, esc 91.7%] | json_valid 100.0% | tool_err 0.0% | p95 1131 ms | cost/item $0.000085
+
+GATE (gate-v1): INCONCLUSIVE
+  - baseline: judge_coverage=0.6 < min_judge_coverage=0.9
+  - candidate: judge_coverage=0.6 < min_judge_coverage=0.9
+
+=> PAUSED | release rel-32bf734aad | candidate v2 | production hiện tại: v1
+   evidence: {'baseline': 'submission/reports/rel-32bf734aad-baseline.json', 'candidate': 'submission/reports/rel-32bf734aad-candidate.json', 'gate': 'submission/reports/rel-32bf734aad-gate.json'}
+exit=0
+
+> python src/run.py release --candidate release/bundles/v2.yaml
+baseline : n=20 (chấm 20, coverage 100.0%) | score 68.3% [cat 85.0%, pri 50.0%, esc 70.0%] | json_valid 100.0% | tool_err 0.0% | p95 1074 ms | cost/item $0.000064
+candidate: n=20 (chấm 20, coverage 100.0%) | score 88.3% [cat 90.0%, pri 80.0%, esc 95.0%] | json_valid 100.0% | tool_err 0.0% | p95 1131 ms | cost/item $0.000085
+
+GATE (gate-v1): PASS
+  [OK ] json_valid_rate          1.0000 >= 0.95
+  [OK ] tool_error_rate          0.0000 <= 0.05
+  [OK ] score_drop              -0.2000 <= 0.02
+  [OK ] p95_latency_ratio        1.0533 <= 1.3
+  [OK ] cost_ratio               1.3281 <= 2.0
+
+=> PROMOTED | release rel-51f1cc9055 | candidate v2 | production hiện tại: v2
+   evidence: {'baseline': 'submission/reports/rel-51f1cc9055-baseline.json', 'candidate': 'submission/reports/rel-51f1cc9055-candidate.json', 'gate': 'submission/reports/rel-51f1cc9055-gate.json'}
+exit=0
+
+> python src/run.py status
+production -> v2 sha256:eef49355ad102286 (release/bundles/v2.yaml)
+  v1 sha256:417e8368e80dc27a logix-mini release/bundles/v1.yaml | v1 baseline production
+  v2 sha256:eef49355ad102286 logix-mini release/bundles/v2.yaml | v2: thêm luật priority P1/P2/P3 (hỏng/vỡ hoặc trễ >=5 ngày là P1), luật escalate (true khi P1) và 1 ví dụ JSON — sửa priority_acc 50% và escalate_acc 70% của v1 <- production
+
+Audit gần nhất:
+  2026-12-12T09:01:55+00:00 rel-32bf734aad INCONCLUSIVE paused             v2 -> production v1
+  2026-12-12T09:02:02+00:00 rel-51f1cc9055 PASS         promoted           v2 -> production v2
+exit=0
+
