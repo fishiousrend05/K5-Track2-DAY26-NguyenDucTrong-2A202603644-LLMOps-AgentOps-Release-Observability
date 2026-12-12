@@ -74,7 +74,7 @@
 
 - **Đánh đổi:** prompt dài hơn nên token input tăng. Cost tăng ×1.33 (policy cho tối đa ×2.0, còn dư địa ~0.67) và p95 tăng ×1.05 (tối đa ×1.3). Đổi lấy +20 điểm score. Không chọn `logix-pro`: theo bảng giá mock, input đắt gấp ~17 lần, chắc chắn vượt `cost_ratio_max`.
 - **Release `paused`** (`--judge-timeout 0.3`): release `rel-32bf734aad`, gate INCONCLUSIVE vì judge chỉ chấm 12/20 ticket (`judge_coverage=0.6 < 0.9`) ở cả baseline lẫn candidate, production giữ v1. Đáng chú ý: trên 12 ticket đã chấm, candidate có score 88.9% so với 69.4% của baseline, "trông như" tốt hơn hẳn, nhưng gate vẫn không cho qua vì 8 ticket chưa chấm có thể chứa đúng các ca lỗi. **Release `promoted`**: release `rel-51f1cc9055`, gate PASS (5/5 check OK), production → v2 `sha256:eef49355ad102286`. Evidence: `submission/reports/rel-51f1cc9055-{baseline,candidate,gate}.json`; audit có 2 dòng `paused` → `promoted`.
-- PR v2: v2 được merge vào `main` bằng fast-forward trước khi kịp tạo PR, nên PR được dựng lại trên đúng trạng thái trước merge: base `cp4-base` (= commit `5aad563`, production v1, chưa có v2) ← head `cp4-v2-pr` (= commit `a50ad93`, chỉ thêm `v2.yaml`). Link so sánh: https://github.com/fishiousrend05/K5-Track2-DAY26-NguyenDucTrong-2A202603644-LLMOps-AgentOps-Release-Observability/compare/cp4-base...cp4-v2-pr. Gate local cùng cấu hình (`submission/evidence/cp4-ci.log`): **PASS** 5/5. Ảnh check xanh: *chưa có* — GitHub Actions của repo chưa chạy được workflow (xem mục 8).
+- PR v2 có check `eval-gate` xanh: https://github.com/fishiousrend05/K5-Track2-DAY26-NguyenDucTrong-2A202603644-LLMOps-AgentOps-Release-Observability/pull/2. v2 được merge vào `main` bằng fast-forward trước khi kịp tạo PR, nên PR được dựng lại trên đúng trạng thái trước merge: base `cp4-base` (commit `5aad563`, production v1, chưa có v2) ← head `cp4-v2-pr` (commit `a50ad93`, chỉ thêm `v2.yaml`). CI so v1 với v2 như PR gốc: ✅ `eval-gate / gate (pull_request)` thành công trong 6s. Ảnh `submission/evidence/cp4-pr-green.png`.
 - **So trace v1 và v2 trên cùng ticket** (release `rel-51f1cc9055`):
   - **T021** (hàng vỡ, gold P1): v1 (`v1-417e8368`) trace `0bc0a7acb96e02d2c0c220cc107be40d` trả **P3**; v2 (`cand-eef49355`) trace `2a0284781ff8ebc25aecaa6b732bc20f` trả **P1**, đúng cả 3 field (`field_accuracy` 0.67 → 1.00; token 246 → 389 do prompt dài hơn). Luật "P1: hàng bị hỏng/vỡ/ướt" có tác dụng. Ảnh: `submission/evidence/cp4-trace-compare-v1.png`, `cp4-trace-compare-v2.png`.
   - Chưa sửa hết: T019 vẫn ra P2 ở v2 (trace `a56648a5be3909fcc13a9ff68c112f40`; escalate đã đúng), và T051 vẫn ra P1. Priority 80% vẫn là field yếu nhất của v2, là ứng viên cho v3 (thêm ví dụ P3 hoặc few-shot cho câu hỏi tài khoản).
@@ -86,7 +86,7 @@
 | Giờ | Sự kiện | Release id |
 |---|---|---|
 | 16:26 | `make-fault` sinh `v3-hotfix.yaml` từ production v2, commit message: "Câu trả lời tự nhiên, bớt máy móc cho đội CSKH" | — |
-| ~16:30 | PR #1 thêm v3-hotfix (https://github.com/fishiousrend05/K5-Track2-DAY26-NguyenDucTrong-2A202603644-LLMOps-AgentOps-Release-Observability/pull/1), không merge; gate local cùng cấu hình: FAIL | — |
+| ~16:30 | PR #1 thêm v3-hotfix (https://github.com/fishiousrend05/K5-Track2-DAY26-NguyenDucTrong-2A202603644-LLMOps-AgentOps-Release-Observability/pull/1): check `eval-gate` **đỏ** (sau khi bật Actions và reopen), không merge | — |
 | 16:35:44 | `release` → **BLOCKED** (score_drop 0.1667 > 0.02), production giữ v2 | `rel-54f28f72fa` |
 | 16:35:50 | Sales ép lên: override `emergency-promotion-v1`, ticket `INC-2603`, kết quả **OVERRIDE-PROMOTED**, production = v3 | `rel-7fbd50a703` |
 | ~16:35:53 | `eval --label production` (version `v3-6531d40c`): score 71.7%, regression thấy trên Langfuse | — |
@@ -104,7 +104,7 @@
 - **Override:** reason `"Sales yeu cau len trong toi nay, chap nhan rui ro va theo doi production"`, ticket `INC-2603` (release `rel-7fbd50a703`, audit ghi đủ `override` + `production_version_after: 3`). Kiểm soát override nên: (1) chỉ cho các đường có tên trong `allowed_overrides`, bắt buộc reason + ticket (code đã `raise ValueError` nếu thiếu, không ghi audit, không promote); (2) yêu cầu người duyệt thứ hai khác người đẩy hotfix (four-eyes); (3) override có thời hạn, tự rollback hoặc bắt buộc eval lại trong N giờ; (4) cảnh báo ngay khi có `override-promoted` trong audit, và review định kỳ số lần override.
 - **Rollback:** `python src/run.py rollback --to-version 2 --reason "Regression score 88.3%→71.7% do temperature 1.0" --ticket INC-2603`, đo được **2.3 giây** tính cả khởi động Python (`submission/evidence/cp5-incident.log`); bản thân thao tác chỉ là ghi lại nhãn trong `registry.json`. Chỉ cần registry (version 2 còn nguyên digest và file bundle) và quyền dời nhãn. Nhanh hơn rollback code vì không revert commit, không build, không deploy, không chạy lại CI: version cũ bất biến và đã được eval, chỉ việc trỏ nhãn `production` về nó. Mọi trace sau đó mang version v2, nên thấy ngay regression hết.
 - **Phòng ngừa:** (1) bảo vệ nhánh `main`: bắt buộc check `eval-gate` xanh mới merge được bundle; (2) với thay đổi `params` mang tính "tinh chỉnh", yêu cầu commit message nêu rõ metric kỳ vọng; (3) ràng buộc thêm theo từng field (ví dụ `priority_acc` không tụt quá 5 điểm), vì tổng score có thể che một field sập; (4) chặn phát hành ngoài giờ nếu không có on-call; (5) canary sticky (B1) trước khi 100%.
-- PR hotfix: https://github.com/fishiousrend05/K5-Track2-DAY26-NguyenDucTrong-2A202603644-LLMOps-AgentOps-Release-Observability/pull/1 (không merge). Ảnh check đỏ: *chưa có* — workflow chưa chạy trên repo (xem mục 8). Gate local cùng cấu hình (`ci`/`release`) cho FAIL với cùng check `score_drop`, exit code 1 sẽ chặn merge.
+- PR hotfix có check `eval-gate` đỏ: https://github.com/fishiousrend05/K5-Track2-DAY26-NguyenDucTrong-2A202603644-LLMOps-AgentOps-Release-Observability/pull/1 (không merge). ❌ `eval-gate / gate (pull_request)` failing after 7s, "All checks have failed". Exit code 1 (FAIL) chặn merge. Ảnh `submission/evidence/cp5-pr-red.png`.
 
 ## 7. Bonus
 
@@ -117,11 +117,11 @@
 - Workflow ADK 2.x dùng `edges` dạng chain tuple `(START, researcher, writer)`: đọc `google/adk/workflow/utils/_graph_parser.py` để xác nhận.
 - Thứ tự Git cho CP4/CP5: PR phải *thêm* bundle so với `main` thì CI mới chạy gate. Vì vậy mở PR v3-hotfix trước khi commit file v3 lên `main`.
 - API đọc trace/score kiểu cũ của Langfuse Cloud (`GET /api/public/traces`, `/api/public/scores`) đã bị gỡ ngày 16/11/2026 (HTTP 410): chuyển sang `GET /api/public/v2/observations` và `/api/public/v3/scores` để kiểm tra trace bằng script.
-- GitHub Actions không chạy workflow `eval-gate` cho PR #1 (tab Checks = 0); repo tạo từ repo đề có thể đang tắt Actions. Cách xử lý: bật Actions trong tab Actions / Settings → Actions, rồi close/reopen PR. Trong lúc chờ, bằng chứng gate dựa trên lệnh `ci`/`release` local (cùng code, cùng policy) và log trong `submission/evidence/`.
+- GitHub Actions không chạy workflow `eval-gate` cho PR #1 (tab Checks = 0). Nguyên nhân: repo là fork, GitHub tắt workflow mặc định ("Workflows aren't being run on this forked repository"). Cách xử lý: bấm "I understand my workflows, go ahead and enable them" trong tab Actions, rồi close/reopen PR #1 để kích hoạt lại; PR #2 tạo sau khi bật nên chạy ngay.
 
 ## 9. Tự đánh giá
 
-- Điểm tự chấm: C1 10/10 · C2 15/15 · C3 25/25 · C4 17/20 · C5 17/20 · C6 8/10 (thiếu ảnh PR check xanh/đỏ) · Bonus B1 5 + B2 5
+- Điểm tự chấm: C1 10/10 · C2 15/15 · C3 25/25 · C4 20/20 · C5 20/20 · C6 10/10 · Bonus B1 5 + B2 5
 - Điều học được nhiều nhất: một regression "nghe hợp lý" (temperature 1.0) vẫn qua mọi ngưỡng tuyệt đối, và score còn cao hơn bản production cũ. Chỉ có so với baseline, cộng với version bất biến và audit, mới bắt được và rollback trong vài giây.
 
 ## 10. Tài liệu tham khảo
