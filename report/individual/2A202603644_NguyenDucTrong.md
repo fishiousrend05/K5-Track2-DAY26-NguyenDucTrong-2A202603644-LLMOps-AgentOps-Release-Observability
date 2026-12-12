@@ -6,7 +6,7 @@
 
 - Họ tên: Nguyễn Đức Trọng
 - MSSV (trùng `student.yaml`): 2A202603644
-- Email:
+- Email: 26ai.trongnd4@vinuni.edu.vn
 - Link repository: https://github.com/fishiousrend05/K5-Track2-DAY26-NguyenDucTrong-2A202603644-LLMOps-AgentOps-Release-Observability
 - Dataset version (in ra khi chạy `eval`): `ds-26991b4d96` (main, 20 ticket) · `ds-6fb9420f53` (peak, 20 ticket)
 - Hệ điều hành / Python: Windows 11 / Python 3.11.9
