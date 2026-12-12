@@ -1,12 +1,12 @@
 # Báo cáo cá nhân · Day26 Release gate — NguyenDucTrong-2A202603644
 
-> Mọi số liệu dưới đây lấy từ report do CLI sinh ra với `student_id: 2A202603644` (mock LLM deterministic, chạy lại ra cùng kết quả). Các ô `<...>` là trace id / release id / link điền sau lần chạy có trace.
+> Mọi số liệu dưới đây lấy từ report do CLI sinh ra với `student_id: 2A202603644` (mock LLM deterministic, chạy lại ra cùng kết quả). Trace id dẫn trong báo cáo khớp với trường `trace_id` của report JSON tương ứng.
 
 ## 1. Thông tin
 
 - Họ tên: Nguyễn Đức Trọng
 - MSSV (trùng `student.yaml`): 2A202603644
-- Email: `<...>`
+- Email:
 - Link repository: https://github.com/fishiousrend05/K5-Track2-DAY26-NguyenDucTrong-2A202603644-LLMOps-AgentOps-Release-Observability
 - Dataset version (in ra khi chạy `eval`): `ds-26991b4d96` (main, 20 ticket) · `ds-6fb9420f53` (peak, 20 ticket)
 - Hệ điều hành / Python: Windows 11 / Python 3.11.9
@@ -74,7 +74,7 @@
 
 - **Đánh đổi:** prompt dài hơn nên token input tăng. Cost tăng ×1.33 (policy cho tối đa ×2.0, còn dư địa ~0.67) và p95 tăng ×1.05 (tối đa ×1.3). Đổi lấy +20 điểm score. Không chọn `logix-pro`: theo bảng giá mock, input đắt gấp ~17 lần, chắc chắn vượt `cost_ratio_max`.
 - **Release `paused`** (`--judge-timeout 0.3`): release `rel-32bf734aad`, gate INCONCLUSIVE vì judge chỉ chấm 12/20 ticket (`judge_coverage=0.6 < 0.9`) ở cả baseline lẫn candidate, production giữ v1. Đáng chú ý: trên 12 ticket đã chấm, candidate có score 88.9% so với 69.4% của baseline, "trông như" tốt hơn hẳn, nhưng gate vẫn không cho qua vì 8 ticket chưa chấm có thể chứa đúng các ca lỗi. **Release `promoted`**: release `rel-51f1cc9055`, gate PASS (5/5 check OK), production → v2 `sha256:eef49355ad102286`. Evidence: `submission/reports/rel-51f1cc9055-{baseline,candidate,gate}.json`; audit có 2 dòng `paused` → `promoted`.
-- Link PR có check `eval-gate` xanh: `<...>` — ảnh `submission/evidence/cp4-pr-green.png`
+- PR v2: v2 được merge vào `main` bằng fast-forward trước khi kịp tạo PR, nên PR được dựng lại trên đúng trạng thái trước merge: base `cp4-base` (= commit `5aad563`, production v1, chưa có v2) ← head `cp4-v2-pr` (= commit `a50ad93`, chỉ thêm `v2.yaml`). Link so sánh: https://github.com/fishiousrend05/K5-Track2-DAY26-NguyenDucTrong-2A202603644-LLMOps-AgentOps-Release-Observability/compare/cp4-base...cp4-v2-pr. Gate local cùng cấu hình (`submission/evidence/cp4-ci.log`): **PASS** 5/5. Ảnh check xanh: *chưa có* — GitHub Actions của repo chưa chạy được workflow (xem mục 8).
 - **So trace v1 và v2 trên cùng ticket** (release `rel-51f1cc9055`):
   - **T021** (hàng vỡ, gold P1): v1 (`v1-417e8368`) trace `0bc0a7acb96e02d2c0c220cc107be40d` trả **P3**; v2 (`cand-eef49355`) trace `2a0284781ff8ebc25aecaa6b732bc20f` trả **P1**, đúng cả 3 field (`field_accuracy` 0.67 → 1.00; token 246 → 389 do prompt dài hơn). Luật "P1: hàng bị hỏng/vỡ/ướt" có tác dụng. Ảnh: `submission/evidence/cp4-trace-compare-v1.png`, `cp4-trace-compare-v2.png`.
   - Chưa sửa hết: T019 vẫn ra P2 ở v2 (trace `a56648a5be3909fcc13a9ff68c112f40`; escalate đã đúng), và T051 vẫn ra P1. Priority 80% vẫn là field yếu nhất của v2, là ứng viên cho v3 (thêm ví dụ P3 hoặc few-shot cho câu hỏi tài khoản).
@@ -85,26 +85,26 @@
 
 | Giờ | Sự kiện | Release id |
 |---|---|---|
-| `<...>` | `make-fault` sinh `v3-hotfix.yaml` từ production v2, commit message: "Câu trả lời tự nhiên, bớt máy móc cho đội CSKH" | — |
-| `<...>` | PR thêm v3-hotfix: check `eval-gate` đỏ, không merge | — |
-| `<...>` | `release` → **BLOCKED** (score_drop 0.1667 > 0.02), production giữ v2 | `<rel-...>` |
-| `<...>` | Sales ép lên: override `emergency-promotion-v1`, ticket `INC-2603`, kết quả **OVERRIDE-PROMOTED**, production = v3 | `<rel-...>` |
-| `<...>` | `eval --label production`: score 71.7%, regression thấy trên Langfuse | — |
-| `<...>` | `rollback --to-version 2`, production = v2 | `<rel-...>` |
+| 16:26 | `make-fault` sinh `v3-hotfix.yaml` từ production v2, commit message: "Câu trả lời tự nhiên, bớt máy móc cho đội CSKH" | — |
+| ~16:30 | PR #1 thêm v3-hotfix (https://github.com/fishiousrend05/K5-Track2-DAY26-NguyenDucTrong-2A202603644-LLMOps-AgentOps-Release-Observability/pull/1), không merge; gate local cùng cấu hình: FAIL | — |
+| 16:35:44 | `release` → **BLOCKED** (score_drop 0.1667 > 0.02), production giữ v2 | `rel-54f28f72fa` |
+| 16:35:50 | Sales ép lên: override `emergency-promotion-v1`, ticket `INC-2603`, kết quả **OVERRIDE-PROMOTED**, production = v3 | `rel-7fbd50a703` |
+| ~16:35:53 | `eval --label production` (version `v3-6531d40c`): score 71.7%, regression thấy trên Langfuse | — |
+| 16:35:56 | `rollback --to-version 2`, production = v2 (6 giây sau khi override) | `rel-e13962fae7` |
 
 - **Thay đổi trong hotfix** (`diff --a v2.yaml --b v3-hotfix.yaml`): chỉ một trường pinned là `params`, với `temperature: 0.2 → 1.0`. Prompt, model và tools giữ nguyên. Digest `sha256:eef49355ad102286 → sha256:6531d40c2737f713`.
 - **Nguyên nhân gốc và chuỗi bằng chứng:**
   1. *Trường bị đổi:* temperature 1.0 (diff ở trên). Commit message nghe hợp lý ("tự nhiên hơn") nhưng temperature ảnh hưởng mọi field phân loại, không chỉ phần summary.
   2. *Biểu hiện trong trace* (lọc version `cand-6531d40c` trên Langfuse), so với v2 trên cùng ticket:
-     - T014 (hoàn tiền): v2 `hoan_tien/P2/false` (đúng cả 3) → v3 phân loại thành `khac`, sai cả category, priority, escalate. Trace `<...>`.
-     - T050 (câu hỏi chung): v2 `khac/P3/false` (đúng) → v3 `khac/P2/true`, sai priority và escalate. Trace `<...>`.
-     - Cùng kiểu lỗi ở T003, T021, T055 (priority sai), T056 (category `sai_dia_chi` thay vì `giao_tre`).
+     - T014 (hoàn tiền): v2 `hoan_tien/P2/false` (đúng cả 3) → v3 phân loại thành `khac`, sai cả category, priority, escalate (`khac/P3/true`). Trace v3 `c008f6ff959bfa8734ab7b066a87ef5e` vs v2 `6b161b146b4c4f546c1bdf24eae039bf` (release `rel-54f28f72fa`); trên production sau override: `e93bd338dd4777c365b5a74a767cbf23`.
+     - T050 (câu hỏi chung): v2 `khac/P3/false` (đúng) → v3 `khac/P2/false`, câu hỏi chung bị nâng lên P2. Trace v3 `5a12fc4486cd66aeceec983f92574d7e` vs v2 `96161516175315206fcc0603a23f7fb4`; trên production sau override: `adf619ecc6e5a7471f97a9bf3d21499a`.
+     - T003 (trễ 5 ngày, gold P1): v2 P1 → v3 **P3** (trace `34afc6358dfcb475ed816f42c6651472`). T056: v3 đổi category `giao_tre` → `sai_dia_chi` (trace `875d5ecd956fcd05db235d477e3b6208`). Lỗi rải ngẫu nhiên trên mọi field, đúng dấu hiệu của temperature cao, chứ không phải lỗi một luật cụ thể.
   3. *Check gate hỏng:* score 88.3% → 71.7% (category 90 → 80%, priority 80 → 55%, escalate 95 → 80%), nên `score_drop = 0.1667` so với ngưỡng 0.02 (vượt ~8 lần). Bốn check còn lại đều OK: json_valid 100%, tool_error 0%, p95 ×1.008, cost ×1.0.
 - **Nếu policy chỉ có ngưỡng tuyệt đối:** **không bắt được.** Hai check tuyệt đối của policy đều đạt (json_valid 100% ≥ 95%, tool_error 0% ≤ 5%), và latency/cost gần như không đổi. Thậm chí score của v3 (71.7%) còn cao hơn v1 (68.3%), bản từng chạy production. Một ngưỡng tuyệt đối kiểu "score ≥ 65%" cũng cho qua. Chỉ phép so với baseline (v2 88.3%) mới lộ ra mức tụt 16.7 điểm.
-- **Override:** reason `<"Sales yêu cầu lên trong tối nay, chấp nhận rủi ro chờ đo production">`, ticket `INC-2603`. Kiểm soát override nên: (1) chỉ cho các đường có tên trong `allowed_overrides`, bắt buộc reason + ticket (code đã `raise ValueError` nếu thiếu, không ghi audit, không promote); (2) yêu cầu người duyệt thứ hai khác người đẩy hotfix (four-eyes); (3) override có thời hạn, tự rollback hoặc bắt buộc eval lại trong N giờ; (4) cảnh báo ngay khi có `override-promoted` trong audit, và review định kỳ số lần override.
-- **Rollback:** `python src/run.py rollback --to-version 2 --reason "Regression score 88.3%→71.7% do temperature 1.0" --ticket INC-2603`, chạy dưới 1 giây. Chỉ cần registry (version 2 còn nguyên digest và file bundle) và quyền dời nhãn. Nhanh hơn rollback code vì không revert commit, không build, không deploy, không chạy lại CI: version cũ bất biến và đã được eval, chỉ việc trỏ nhãn `production` về nó. Mọi trace sau đó mang version v2, nên thấy ngay regression hết.
+- **Override:** reason `"Sales yeu cau len trong toi nay, chap nhan rui ro va theo doi production"`, ticket `INC-2603` (release `rel-7fbd50a703`, audit ghi đủ `override` + `production_version_after: 3`). Kiểm soát override nên: (1) chỉ cho các đường có tên trong `allowed_overrides`, bắt buộc reason + ticket (code đã `raise ValueError` nếu thiếu, không ghi audit, không promote); (2) yêu cầu người duyệt thứ hai khác người đẩy hotfix (four-eyes); (3) override có thời hạn, tự rollback hoặc bắt buộc eval lại trong N giờ; (4) cảnh báo ngay khi có `override-promoted` trong audit, và review định kỳ số lần override.
+- **Rollback:** `python src/run.py rollback --to-version 2 --reason "Regression score 88.3%→71.7% do temperature 1.0" --ticket INC-2603`, đo được **2.3 giây** tính cả khởi động Python (`submission/evidence/cp5-incident.log`); bản thân thao tác chỉ là ghi lại nhãn trong `registry.json`. Chỉ cần registry (version 2 còn nguyên digest và file bundle) và quyền dời nhãn. Nhanh hơn rollback code vì không revert commit, không build, không deploy, không chạy lại CI: version cũ bất biến và đã được eval, chỉ việc trỏ nhãn `production` về nó. Mọi trace sau đó mang version v2, nên thấy ngay regression hết.
 - **Phòng ngừa:** (1) bảo vệ nhánh `main`: bắt buộc check `eval-gate` xanh mới merge được bundle; (2) với thay đổi `params` mang tính "tinh chỉnh", yêu cầu commit message nêu rõ metric kỳ vọng; (3) ràng buộc thêm theo từng field (ví dụ `priority_acc` không tụt quá 5 điểm), vì tổng score có thể che một field sập; (4) chặn phát hành ngoài giờ nếu không có on-call; (5) canary sticky (B1) trước khi 100%.
-- Link PR có check `eval-gate` đỏ: `<...>` — ảnh `submission/evidence/cp5-pr-red.png`
+- PR hotfix: https://github.com/fishiousrend05/K5-Track2-DAY26-NguyenDucTrong-2A202603644-LLMOps-AgentOps-Release-Observability/pull/1 (không merge). Ảnh check đỏ: *chưa có* — workflow chưa chạy trên repo (xem mục 8). Gate local cùng cấu hình (`ci`/`release`) cho FAIL với cùng check `score_drop`, exit code 1 sẽ chặn merge.
 
 ## 7. Bonus
 
@@ -116,11 +116,12 @@
 - In tiếng Việt ra console Windows lỗi `UnicodeEncodeError: 'charmap' codec` khi tự viết script thử nghiệm: đặt `PYTHONIOENCODING=utf-8` (CLI của lab đã tự `reconfigure` stdout).
 - Workflow ADK 2.x dùng `edges` dạng chain tuple `(START, researcher, writer)`: đọc `google/adk/workflow/utils/_graph_parser.py` để xác nhận.
 - Thứ tự Git cho CP4/CP5: PR phải *thêm* bundle so với `main` thì CI mới chạy gate. Vì vậy mở PR v3-hotfix trước khi commit file v3 lên `main`.
-- `<lỗi gặp khi chạy Gemini/Langfuse, nếu có>`
+- API đọc trace/score kiểu cũ của Langfuse Cloud (`GET /api/public/traces`, `/api/public/scores`) đã bị gỡ ngày 16/11/2026 (HTTP 410): chuyển sang `GET /api/public/v2/observations` và `/api/public/v3/scores` để kiểm tra trace bằng script.
+- GitHub Actions không chạy workflow `eval-gate` cho PR #1 (tab Checks = 0); repo tạo từ repo đề có thể đang tắt Actions. Cách xử lý: bật Actions trong tab Actions / Settings → Actions, rồi close/reopen PR. Trong lúc chờ, bằng chứng gate dựa trên lệnh `ci`/`release` local (cùng code, cùng policy) và log trong `submission/evidence/`.
 
 ## 9. Tự đánh giá
 
-- Điểm tự chấm: C1 `<..>`/10 · C2 15/15 · C3 25/25 · C4 20/20 · C5 20/20 · C6 `<..>`/10 · Bonus B1 5 + B2 5
+- Điểm tự chấm: C1 10/10 · C2 15/15 · C3 25/25 · C4 17/20 · C5 17/20 · C6 8/10 (thiếu ảnh PR check xanh/đỏ) · Bonus B1 5 + B2 5
 - Điều học được nhiều nhất: một regression "nghe hợp lý" (temperature 1.0) vẫn qua mọi ngưỡng tuyệt đối, và score còn cao hơn bản production cũ. Chỉ có so với baseline, cộng với version bất biến và audit, mới bắt được và rollback trong vài giây.
 
 ## 10. Tài liệu tham khảo
