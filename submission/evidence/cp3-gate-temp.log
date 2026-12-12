@@ -1,0 +1,11 @@
+﻿> python src/run.py gate --baseline C:\Users\Msi\K5-Track2-DAY26-NguyenDucTrong-2A202603644-LLMOps-AgentOps-Release-Observability\submission\reports\eval-v1-417e8368.json --candidate C:\Users\Msi\K5-Track2-DAY26-NguyenDucTrong-2A202603644-LLMOps-AgentOps-Release-Observability\submission\reports\eval-v1-temp-a33ffb63.json
+
+GATE (gate-v1): FAIL
+  [OK ] json_valid_rate          1.0000 >= 0.95
+  [OK ] tool_error_rate          0.0000 <= 0.05
+  [X  ] score_drop               0.0333 <= 0.02
+  [OK ] p95_latency_ratio        1.0086 <= 1.3
+  [OK ] cost_ratio               1.0000 <= 2.0
+  - score_drop=0.0333 không đạt (<= 0.02)
+exit=1
+
